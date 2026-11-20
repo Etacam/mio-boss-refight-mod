@@ -8,3 +8,11 @@ Press the Insert key (you can change this in the mod settings) to open up the me
 
 This mod is currently a work in progress and not all bosses work yet.
 At the moment AnRa and Debby can't be re-fought, and the final bosses aren't included in boss rush.
+
+## Boss Rush
+
+To start boss rush press the "Start boss rush" button in the menu. You'll be teleperted to each boss in the game in order and you have to beat them to move on to the next boss.
+
+After certain bosses you'll be teleported to the nexus so you can heal and change modifiers if you want. Once you're ready to move on to the next boss, press the "Start next boss" button in the menu.
+
+If you're moving when you get teleported to the next boss, you'll sometimes get taken to a random place instead. If that happens press the "Restart current boss" button in the menu and it'll try teleport you to the boss again.
