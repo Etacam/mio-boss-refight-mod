@@ -1,3 +1,4 @@
-mkdir ./build/MioBossRefightMod/ -p
-cp ./bin/Debug/net8.0/MioBossRefightMod.dll ./build/MioBossRefightMod/
-cp ./Mod/mod.json ./build/MioBossRefightMod/
+rm -rf ./bin/$2/
+mkdir ./bin/$2/ -p
+cp $1 ./bin/$2/
+cp ./Mod/* --target-directory ./bin/$2/
