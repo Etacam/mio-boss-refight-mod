@@ -43,7 +43,7 @@ public unsafe class MioBossRefightMod : Mod
         { "Vlad", new BossInfo(-916f, 464f, "BOSS:WASHING_MACHINE") },
     };
 
-    private readonly string[] Boss_rush_order = [
+    private readonly string[] Default_boss_rush_order = [
         "Egis",
         "Acat",
         "Flora",
@@ -65,6 +65,8 @@ public unsafe class MioBossRefightMod : Mod
         // "Ati",
         // "Shii",
     ];
+
+    private string[] Current_boss_rush_order = [];
 
     // ---- gui state ----
     private bool _isOpen;          // menu starts closed; INSERT opens it
@@ -231,9 +233,9 @@ public unsafe class MioBossRefightMod : Mod
     private bool Start_next_boss_rush_boss()
     {
         Current_boss_index++;
-        if (Current_boss_index < Boss_rush_order.Length)
+        if (Current_boss_index < Current_boss_rush_order.Length)
         {
-            RequestBoss(Boss_rush_order[Current_boss_index]);
+            RequestBoss(Current_boss_rush_order[Current_boss_index]);
             return true;
         }
         return false;
@@ -263,7 +265,6 @@ public unsafe class MioBossRefightMod : Mod
             died_recently_counter = 0;
         }
         mio_in_boss_fight = __this->mio_in_boss_fight;
-
 
         if (died_recently && died_recently_counter < (wait_time_option?.Value ?? 10) * 60)
         {
@@ -437,6 +438,27 @@ public unsafe class MioBossRefightMod : Mod
                     if (Button("Start boss rush", 120f))
                     {
                         Started_boss_rush = true;
+                        Current_boss_rush_order = (string[])Default_boss_rush_order.Clone();
+                        if (close_menu_option?.Value is true)
+                        {
+                            open = false;
+                        }
+                    }
+                    if (Button("Start random boss rush", 120f))
+                    {
+                        Started_boss_rush = true;
+                        Current_boss_rush_order = (string[])Default_boss_rush_order.Clone();
+
+                        Random.Shared.Shuffle(Current_boss_rush_order);
+
+                        while (Current_boss_rush_order[^1] == "Checkpoint")
+                        {
+                            Current_boss_rush_order = Current_boss_rush_order[..^1];
+                        }
+                        while (Current_boss_rush_order[0] == "Checkpoint")
+                        {
+                            Current_boss_rush_order = Current_boss_rush_order[1..];
+                        }
                         if (close_menu_option?.Value is true)
                         {
                             open = false;
@@ -447,11 +469,11 @@ public unsafe class MioBossRefightMod : Mod
                 if (Started_boss_rush && Current_boss_index != -1)
                 {
                     Text("Current Boss:");
-                    Text(Boss_rush_order[Current_boss_index]);
+                    Text(Current_boss_rush_order[Current_boss_index]);
 
-                    if (Current_boss_index < (Boss_rush_order.Length - 1))
+                    if (Current_boss_index < (Current_boss_rush_order.Length - 1))
                     {
-                        if (Boss_rush_order[Current_boss_index] == "Checkpoint")
+                        if (Current_boss_rush_order[Current_boss_index] == "Checkpoint")
                         {
                             if (Button("Start next boss", 120f))
                             {
@@ -466,7 +488,7 @@ public unsafe class MioBossRefightMod : Mod
 
                     if (Button("Restart current boss", 120f))
                     {
-                        RequestBoss(Boss_rush_order[Current_boss_index]);
+                        RequestBoss(Current_boss_rush_order[Current_boss_index]);
                         if (close_menu_option?.Value is true)
                         {
                             open = false;
@@ -482,64 +504,68 @@ public unsafe class MioBossRefightMod : Mod
 
                 ImGui__Separator();
 
-                if (TreeNode("Save editor"))
+                if (!Started_boss_rush)
                 {
-                    fixed (int* a = &attackUpgrades)
+                    if (TreeNode("Save editor"))
                     {
-                        if (Slider("Attack Upgrades", a, 0, 5)) updateAttackUpgrades = true;
-                    }
+                        fixed (int* a = &attackUpgrades)
+                        {
+                            if (Slider("Attack Upgrades", a, 0, 5)) updateAttackUpgrades = true;
+                        }
 
-                    fixed (int* e = &extraCoatings)
-                    {
-                        if (Slider("Extra Coatings", e, 0, 6)) updateExtraCoatings = true;
-                    }
+                        fixed (int* e = &extraCoatings)
+                        {
+                            if (Slider("Extra Coatings", e, 0, 6)) updateExtraCoatings = true;
+                        }
 
-                    fixed (int* t = &trinketSlots)
-                    {
-                        if (Slider("Mod Extensions", t, 0, 7)) updateTrinketSlots = true;
-                    }
+                        fixed (int* t = &trinketSlots)
+                        {
+                            if (Slider("Mod Extensions", t, 0, 7)) updateTrinketSlots = true;
+                        }
 
-                    fixed (bool* a = &hasSlash)
-                    {
-                        if (Checkbox("Slash", a)) updateUnlock = "SLASH";
-                    }
+                        fixed (bool* a = &hasSlash)
+                        {
+                            if (Checkbox("Slash", a)) updateUnlock = "SLASH";
+                        }
 
-                    fixed (bool* a = &hasHairpin)
-                    {
-                        if (Checkbox("Hairpin", a)) updateUnlock = "HOOK";
-                    }
+                        fixed (bool* a = &hasHairpin)
+                        {
+                            if (Checkbox("Hairpin", a)) updateUnlock = "HOOK";
+                        }
 
-                    fixed (bool* a = &hasHarvester)
-                    {
-                        if (Checkbox("Harvester", a)) updateUnlock = "HIT_RECHARGE";
-                    }
+                        fixed (bool* a = &hasHarvester)
+                        {
+                            if (Checkbox("Harvester", a)) updateUnlock = "HIT_RECHARGE";
+                        }
 
-                    fixed (bool* a = &hasDodge)
-                    {
-                        if (Checkbox("Dodge", a)) updateUnlock = "BLOCK";
-                    }
+                        fixed (bool* a = &hasDodge)
+                        {
+                            if (Checkbox("Dodge", a)) updateUnlock = "BLOCK";
+                        }
 
-                    fixed (bool* a = &hasGlide)
-                    {
-                        if (Checkbox("Glide", a)) updateUnlock = "GLIDE";
-                    }
+                        fixed (bool* a = &hasGlide)
+                        {
+                            if (Checkbox("Glide", a)) updateUnlock = "GLIDE";
+                        }
 
-                    fixed (bool* a = &hasStriders)
-                    {
-                        if (Checkbox("Striders", a)) updateUnlock = "SPIDER";
-                    }
+                        fixed (bool* a = &hasStriders)
+                        {
+                            if (Checkbox("Striders", a)) updateUnlock = "SPIDER";
+                        }
 
-                    fixed (bool* a = &hasSlingshot)
-                    {
-                        if (Checkbox("Slingshot", a)) updateUnlock = "ORB_SHOOT";
-                    }
+                        fixed (bool* a = &hasSlingshot)
+                        {
+                            if (Checkbox("Slingshot", a)) updateUnlock = "ORB_SHOOT";
+                        }
 
-                    fixed (bool* a = &hasFlowingSteps)
-                    {
-                        if (Checkbox("Flowing Steps", a)) updateUnlock = "SPIDER_GOO";
+                        fixed (bool* a = &hasFlowingSteps)
+                        {
+                            if (Checkbox("Flowing Steps", a)) updateUnlock = "SPIDER_GOO";
+                        }
+                        ImGui__TreePop();
                     }
-                    ImGui__TreePop();
                 }
+
                 ImGui__Separator();
 
                 if (Button("Return to Nexus", 120f)) Nexus_teleport = true;
