@@ -79,7 +79,6 @@ public unsafe class MioBossRefightMod : Mod
 
     private bool Started_boss_rush = false;
     private int Current_boss_index = -1;
-    // private readonly int wait_between_bosses = 600;
 
     // boss health state
     private string boss_name = "";
@@ -88,7 +87,7 @@ public unsafe class MioBossRefightMod : Mod
     private float boss_init_max_health = 0f;
     private float boss_decay_health = 0f;
     private float last_hit_amount = 0f;
-    private bool boss_is_dead = false;
+    private bool mio_in_boss_fight = false;
 
     private bool died_recently = false;
     private int died_recently_counter = -1;
@@ -145,7 +144,7 @@ public unsafe class MioBossRefightMod : Mod
         health_info_option = modPage.RegisterToggle("health_info", "Show boss health info", false, "Show detailed information about a boss' health in the menu");
         heal_start_option = modPage.RegisterToggle("heal_start", "Heal before fights", false, "Heals you before starting a boss (not yet implemented)");
         menu_keybind = modPage.RegisterKeybind("menu_keybind", "Boss fight menu", defaultKey: MioGame.Key.Key_insert, description: "Button to open the menu", controller: false);
-        wait_time_option = modPage.RegisterNumber("wait_time", "Wait time between bosses", 7, 20, 1, 10, "How long to wait after beating a boss to move on to the next boss during boss rush");
+        wait_time_option = modPage.RegisterNumber("wait_time", "Wait time between bosses", 0, 10, 1, 2, "How long to wait after beating a boss to move on to the next boss during boss rush");
         LogMessage("Registered options");
     }
 
@@ -227,20 +226,6 @@ public unsafe class MioBossRefightMod : Mod
         boss_init_max_health = boss_info->health.initial_max_health;
         boss_cur_health = boss_info->health.rt.cur_health;
         boss_decay_health = boss_info->health.decayed_health;
-
-        bool is_dead = boss_info->health.rt.dead;
-
-        if (!boss_is_dead && is_dead)
-        {
-            boss_is_dead = true;
-            died_recently = true;
-            died_recently_counter = 0;
-        }
-        else if (boss_is_dead && !is_dead)
-        {
-            boss_is_dead = false;
-        }
-
     }
 
     private bool Start_next_boss_rush_boss()
@@ -271,6 +256,14 @@ public unsafe class MioBossRefightMod : Mod
         {
             Start_next_boss_rush_boss();
         }
+
+        if (!__this->mio_in_boss_fight && mio_in_boss_fight)
+        {
+            died_recently = true;
+            died_recently_counter = 0;
+        }
+        mio_in_boss_fight = __this->mio_in_boss_fight;
+
 
         if (died_recently && died_recently_counter < (wait_time_option?.Value ?? 10) * 60)
         {
@@ -781,7 +774,7 @@ public unsafe class MioBossRefightMod : Mod
     private bool Slider(string label, int* val, int min, int max)
     {
         Text($"{label}:");
-        string empty = "";
+        const string empty = "";
         fixed (byte* l = Utf8(empty))
             return ImGui__SliderInt((sbyte*)l, val, min, max, default, ImGuiSliderFlags_NoInput | ImGuiSliderFlags_ClampOnInput | ImGuiSliderFlags_ClampZeroRange);
     }
@@ -802,20 +795,3 @@ public unsafe class MioBossRefightMod : Mod
 }
 
 internal record BossInfo(float x, float y, string flag);
-internal unsafe struct AbilityData
-{
-    public string label;
-    public fixed bool has[1];
-
-    public bool getHas
-    {
-        get => has[0];
-    }
-
-    public AbilityData(string l, bool h)
-    {
-        label = l;
-        has[0] = h;
-    }
-
-};
