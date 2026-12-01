@@ -17,6 +17,11 @@ public unsafe class MioBossRefightMod : Mod
     private const int Cond_Always = 1 << 0;    // 1
     private const int WindowFlags_NoDocking = 1 << 21;
 
+
+    private const int ImGuiSliderFlags_NoInput = 1 << 7;
+    private const int ImGuiSliderFlags_ClampOnInput = 1 << 9;
+    private const int ImGuiSliderFlags_ClampZeroRange = 1 << 10;
+
     private readonly Dictionary<string, BossInfo> Boss_Locations = new Dictionary<string, BossInfo>
     {
         {"Ati", new BossInfo(-1441f, 1703f, "BOSS:SASUKE")},
@@ -98,6 +103,25 @@ public unsafe class MioBossRefightMod : Mod
     private KeybindOption? menu_keybind;
     private NumberOption? wait_time_option;
 
+    // Upgrade counts
+    private int attackUpgrades = 0;
+    private bool updateAttackUpgrades = false;
+    private int extraCoatings = 0;
+    private bool updateExtraCoatings = false;
+    private int trinketSlots = 0;
+    private bool updateTrinketSlots = false;
+
+    private string updateUnlock = "";
+    private bool hasSlash = false;
+    private bool hasHairpin = false;
+    private bool hasHarvester = false;
+    private bool hasDodge = false;
+    private bool hasGlide = false;
+    private bool hasStriders = false;
+    private bool hasSlingshot = false;
+    private bool hasFlowingSteps = false;
+
+
     public override void Initialize()
     {
         Hooks();
@@ -111,6 +135,7 @@ public unsafe class MioBossRefightMod : Mod
         On.MioGame.GlobalFunctions.game.On_boss.default_boss_health_bar.Prefix += Boss_health_bar_prefix;
         On.MioGame.On_Game.fixed_update.Prefix += Fixed_update_Prefix;
         On.MioGame.On_Game.update_camera.Prefix += Update_cam_prefix;
+        On.MioGame.On_Game.load_save.Suffix += Load_save_suffix;
         LogMessage("Connected hooks");
     }
 
@@ -125,6 +150,26 @@ public unsafe class MioBossRefightMod : Mod
         wait_time_option = modPage.RegisterNumber("wait_time", "Wait time between bosses", 7, 20, 1, 10, "How long to wait after beating a boss to move on to the next boss during boss rush");
         LogMessage("Registered options");
     }
+
+    private void Load_save_suffix(MioGame.Game* game)
+    {
+        LogMessage("Load save prefix");
+        attackUpgrades = GetFlagTypeCount(game, "ATTACK_POWER", 5);
+        LogMessage($"{attackUpgrades} attack upgrades");
+        extraCoatings = GetFlagCount(game, "RESOURCE:EXTRA_SHIELDS");
+        LogMessage($"{extraCoatings} eaxtra coatings");
+        trinketSlots = GetFlagTypeCount(game, "TRINKET_SLOT_UPGRADE", 7);
+
+        hasSlash = HasFlag(game, "UNLOCK:SLASH");
+        hasHairpin = HasFlag(game, "UNLOCK:HOOK");
+        hasHarvester = HasFlag(game, "UNLOCK:HIT_RECHARGE");
+        hasDodge = HasFlag(game, "UNLOCK:BLOCK");
+        hasGlide = HasFlag(game, "UNLOCK:GLIDE");
+        hasStriders = HasFlag(game, "UNLOCK:SPIDER");
+        hasSlingshot = HasFlag(game, "UNLOCK:ORB_SHOOT");
+        hasFlowingSteps = HasFlag(game, "UNLOCK:SPIDER_GOO");
+    }
+
 
     private void Update_cam_prefix(Game* game)
     {
@@ -215,7 +260,7 @@ public unsafe class MioBossRefightMod : Mod
     private void Fixed_update_Prefix(MioGame.Game* __this)
     {
         PollToggle();
-        Handle_boss_refight(*__this);
+        Handle_boss_refight(__this);
         if (Nexus_teleport)
         {
             Vec_float_3 new_cam_pos = New_camera_pos(__this->game_cam.position, __this->mio.loco.initial_position, -1388.715332f, 1551.128906f);
@@ -246,6 +291,81 @@ public unsafe class MioBossRefightMod : Mod
                     }
                 }
             }
+        }
+
+        if (updateAttackUpgrades)
+        {
+            updateAttackUpgrades = false;
+            SetFlagTypeCount(__this, "ATTACK_POWER", attackUpgrades, 5);
+        }
+
+        if (updateExtraCoatings)
+        {
+            updateExtraCoatings = false;
+            SetFlagCount(__this, "RESOURCE:EXTRA_SHIELDS", extraCoatings);
+        }
+
+        if (updateTrinketSlots)
+        {
+            updateTrinketSlots = false;
+            SetFlagTypeCount(__this, "TRINKET_SLOT_UPGRADE", trinketSlots, 7);
+        }
+
+        if (updateUnlock != "")
+        {
+            bool hasUnlock = false;
+            switch (updateUnlock)
+            {
+                case "SLASH":
+                    {
+                        hasUnlock = hasSlash;
+                        break;
+                    }
+                case "HOOK":
+                    {
+                        hasUnlock = hasHairpin;
+                        break;
+                    }
+                case "HIT_RECHARGE":
+                    {
+                        hasUnlock = hasHarvester;
+                        break;
+                    }
+                case "BLOCK":
+                    {
+                        hasUnlock = hasDodge;
+                        break;
+                    }
+                case "GLIDE":
+                    {
+                        hasUnlock = hasGlide;
+                        break;
+                    }
+                case "SPIDER":
+                    {
+                        hasUnlock = hasStriders;
+                        break;
+                    }
+                case "ORB_SHOOT":
+                    {
+                        hasUnlock = hasSlingshot;
+                        break;
+                    }
+                case "SPIDER_GOO":
+                    {
+                        hasUnlock = hasFlowingSteps;
+                        break;
+                    }
+            }
+            if (hasUnlock)
+            {
+                GiveFlag(__this, $"UNLOCK:{updateUnlock}");
+            }
+            else
+            {
+                RemoveFlag(__this, $"UNLOCK:{updateUnlock}");
+            }
+            updateUnlock = "";
         }
     }
 
@@ -370,6 +490,69 @@ public unsafe class MioBossRefightMod : Mod
                     }
                 }
 
+                ImGui__Separator();
+
+                if (TreeNode("Save editor"))
+                {
+                    fixed (int* a = &attackUpgrades)
+                    {
+                        if (Slider("Attack Upgrades", a, 0, 5)) updateAttackUpgrades = true;
+                    }
+
+                    fixed (int* e = &extraCoatings)
+                    {
+                        if (Slider("Extra Coatings", e, 0, 6)) updateExtraCoatings = true;
+                    }
+
+                    fixed (int* t = &trinketSlots)
+                    {
+                        if (Slider("Mod Extensions", t, 0, 7)) updateTrinketSlots = true;
+                    }
+
+                    fixed (bool* a = &hasSlash)
+                    {
+                        if (Checkbox("Slash", a)) updateUnlock = "SLASH";
+                    }
+
+                    fixed (bool* a = &hasHairpin)
+                    {
+                        if (Checkbox("Hairpin", a)) updateUnlock = "HOOK";
+                    }
+
+                    fixed (bool* a = &hasHarvester)
+                    {
+                        if (Checkbox("Harvester", a)) updateUnlock = "HIT_RECHARGE";
+                    }
+
+                    fixed (bool* a = &hasDodge)
+                    {
+                        if (Checkbox("Dodge", a)) updateUnlock = "BLOCK";
+                    }
+
+                    fixed (bool* a = &hasGlide)
+                    {
+                        if (Checkbox("Glide", a)) updateUnlock = "GLIDE";
+                    }
+
+                    fixed (bool* a = &hasStriders)
+                    {
+                        if (Checkbox("Striders", a)) updateUnlock = "SPIDER";
+                    }
+
+                    fixed (bool* a = &hasSlingshot)
+                    {
+                        if (Checkbox("Slingshot", a)) updateUnlock = "ORB_SHOOT";
+                    }
+
+                    fixed (bool* a = &hasFlowingSteps)
+                    {
+                        if (Checkbox("Flowing Steps", a)) updateUnlock = "SPIDER_GOO";
+                    }
+                    ImGui__TreePop();
+                }
+                ImGui__Separator();
+
+
                 if (Button("Return to Nexus", 120f)) Nexus_teleport = true;
 
                 if (Button("Close", 120f)) open = false;
@@ -411,9 +594,10 @@ public unsafe class MioBossRefightMod : Mod
         return new Vec_float_3() { Base = new _vec_storage_float_3() { x = x_cam_dest, y = y_cam_dest, z = initial_camera_pos.z } };
     }
 
-    private void Handle_boss_refight(MioGame.Game game)
+    private void Handle_boss_refight(MioGame.Game* game)
     {
-        Mio mio = game.mio;
+        Mio mio = game->mio;
+        // game->mio_in_boss_fight;
         if (Boss_refight_step != -1 && Boss_refight_request != "")
         {
             BossInfo? boss = Boss_Locations.GetValueOrDefault(Boss_refight_request);
@@ -424,7 +608,7 @@ public unsafe class MioBossRefightMod : Mod
                     // need to teleport somewhere to ensure a boss arena isn't loaded while we remove the boss flag
                     // for most bosses teleporting to 0,0 works fine, but that's close enough to load the AnRa and Debby arenas so we need to go somewhere else for those
                     // (Debby's arena seems to be loaded from anywhere in the bottom part of the vessel for some reason, so this location is in the top)
-                    boss_camera_pos = New_camera_pos(game.game_cam.position, game.mio.loco.initial_position, boss.x, boss.y);
+                    boss_camera_pos = New_camera_pos(game->game_cam.position, game->mio.loco.initial_position, boss.x, boss.y);
                     if (Boss_refight_request == "Debby" || Boss_refight_request == "AnRa")
                     {
                         mio.move_to(new Vec_float_3() { Base = new _vec_storage_float_3() { x = -134f, y = 2454f, z = 0.0f } });
@@ -442,8 +626,8 @@ public unsafe class MioBossRefightMod : Mod
                     if (Boss_refight_request == "Debby")
                     {
                         // for Debby we should just need to change Mel's quest state
-                        game.save.plotpoints.mel.quest = Plotpoints.Mel.Quest.Captured;
-                        game.save.plotpoints.mel.rambo_awoken = false;
+                        game->save.plotpoints.mel.quest = Plotpoints.Mel.Quest.Captured;
+                        game->save.plotpoints.mel.rambo_awoken = false;
                     }
                     if (Boss_refight_request == "AnRa")
                     {
@@ -454,7 +638,7 @@ public unsafe class MioBossRefightMod : Mod
                     {
                         // Since we could potentially have removed Halyn's voice for the AnRa fight, we should give it back again to fight Ati or Shii
                         var s = Util.StringToMioString("VOICE:HALYN");
-                        game.save.acquire(&s);
+                        game->save.acquire(&s);
                     }
                     Boss_refight_step++;
                 }
@@ -463,8 +647,8 @@ public unsafe class MioBossRefightMod : Mod
                     // Debby and AnRa aren't working, and I was just testing whether setting the extra flags we need a second time helped (it didn't)
                     if (Boss_refight_request == "Debby")
                     {
-                        game.save.plotpoints.mel.quest = Plotpoints.Mel.Quest.Captured;
-                        game.save.plotpoints.mel.rambo_awoken = false;
+                        game->save.plotpoints.mel.quest = Plotpoints.Mel.Quest.Captured;
+                        game->save.plotpoints.mel.rambo_awoken = false;
                     }
                     if (Boss_refight_request == "AnRa")
                     {
@@ -501,15 +685,81 @@ public unsafe class MioBossRefightMod : Mod
         }
     }
 
-    private static void RemoveFlag(MioGame.Game game, string flag)
+    private static void GiveFlag(MioGame.Game* game, string flag)
+    {
+        var s = Util.StringToMioString(flag);
+        game->save.acquire(&s);
+    }
+
+    private static bool HasFlag(MioGame.Game* game, string flag)
     {
         MioGame.String s = Util.StringToMioString(flag);
-        Save_entry* entry = game.save.peek(&s);
+        Save_entry* entry = game->save.peek(&s);
+        return entry is not null && entry->flags.HasFlag(Save_entry.Flags.Acquired);
+    }
+
+    private static void RemoveFlag(MioGame.Game* game, string flag)
+    {
+        MioGame.String s = Util.StringToMioString(flag);
+        Save_entry* entry = game->save.peek(&s);
 
         if (entry is not null)
         {
             entry->flags = Save_entry.Flags.None;
         }
+    }
+
+    private static int GetFlagCount(MioGame.Game* game, string flag)
+    {
+        MioGame.String s = Util.StringToMioString(flag);
+        Save_entry* entry = game->save.peek(&s);
+        if (entry is not null && entry->flags.HasFlag(Save_entry.Flags.Acquired))
+        {
+            return entry->count;
+        } 
+        return -1;
+    }
+
+    private static void SetFlagCount(MioGame.Game* game, string flag, int count)
+    {
+        MioGame.String s = Util.StringToMioString(flag);
+        Save_entry* entry = game->save.peek(&s);
+        if (!(entry is not null && entry->flags.HasFlag(Save_entry.Flags.Acquired)))
+        {
+            GiveFlag(game, flag);
+            entry = game->save.peek(&s);
+        }
+        entry->count = count;
+    }
+
+    private static void SetFlagTypeCount(MioGame.Game* game, string flagType, int newCount, int maxCount)
+    {
+        for (int ii = 0; ii < maxCount; ii++)
+        {
+            var saveFlag = $"{flagType}:{ii}";
+            if (ii < newCount)
+            {
+                var mioStringFlag = Util.StringToMioString(saveFlag);
+                game->save.acquire(&mioStringFlag);
+            }
+            else
+            {
+                RemoveFlag(game, saveFlag);
+            }
+        }
+    }
+
+    private static int GetFlagTypeCount(MioGame.Game* game, string flagType, int maxCount)
+    {
+        int found = 0;
+        for (int ii = 0; ii < maxCount; ii++)
+        {
+            if (HasFlag(game, $"{flagType}:{ii}"))
+            {
+                found++;
+            }
+        }
+        return found;
     }
 
     private static byte[] Utf8(string s)
@@ -532,6 +782,43 @@ public unsafe class MioBossRefightMod : Mod
             ImGui__TextUnformatted((sbyte*)t, null);
     }
 
+    private bool Slider(string label, int* val, int min, int max)
+    {
+        Text($"{label}:");
+        string empty = "";
+        fixed (byte* l = Utf8(empty))
+            return ImGui__SliderInt((sbyte*)l, val, min, max, default, ImGuiSliderFlags_NoInput | ImGuiSliderFlags_ClampOnInput | ImGuiSliderFlags_ClampZeroRange);
+    }
+
+    private bool Checkbox(string label, bool* val)
+    {
+        fixed (byte* l = Utf8(label))
+            return ImGui__Checkbox((sbyte*)l, val);
+    }
+
+    private bool TreeNode(string label)
+    {
+        fixed (byte* l = Utf8(label))
+            return ImGui__TreeNode((sbyte*)l);
+
+    }
+
 }
 
 internal record BossInfo(float x, float y, string flag);
+internal unsafe struct AbilityData{
+    public string label;
+    public fixed bool has[1];
+
+    public bool getHas
+    {
+        get => has[0];
+    }
+
+    public AbilityData(string l, bool h)
+    {
+        label = l;
+        has[0] = h;
+    }
+
+};
