@@ -4,7 +4,7 @@ schemaVersion = "0.0.1"
 [package]
 namespace = "Etacam"
 name = "BossRefightMod"
-versionNumber = "0.0.3"
+versionNumber = "0.0.4"
 description = "Lets you re-fight bosses"
 websiteUrl = "https://github.com/Etacam/mio-boss-refight-mod"
 containsNsfwContent = false
