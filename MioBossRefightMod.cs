@@ -17,31 +17,30 @@ public unsafe class MioBossRefightMod : Mod
     private const int Cond_Always = 1 << 0;    // 1
     private const int WindowFlags_NoDocking = 1 << 21;
 
-
     private const int ImGuiSliderFlags_NoInput = 1 << 7;
     private const int ImGuiSliderFlags_ClampOnInput = 1 << 9;
     private const int ImGuiSliderFlags_ClampZeroRange = 1 << 10;
 
     private readonly Dictionary<string, BossInfo> Boss_Locations = new Dictionary<string, BossInfo>
     {
-        {"Ati", new BossInfo(-1441f, 1703f, "BOSS:SASUKE")},
-        {"Egis", new BossInfo(-1680f, 1539f, "BOSS:CRABASH")},
-        {"Acat", new BossInfo(-2046f, 1868f, "BOSS:BLACKSMITH")},
-        {"Atmos", new BossInfo(-2650f, 1413f, "BOSS:TRAPU")},
-        {"Poltergates", new BossInfo(-2582f, 1576f, "BOSS:DOOR")},
-        {"Calderon", new BossInfo(-3199f, 1752f, "BOSS:ZANGY")},
-        {"Ancille & Targa", new BossInfo(-3643f, 1847f, "BOSS:TWIN_CRABASH")},
-        {"Sol & Vin", new BossInfo(-2541f, 2309f, "BOSS:TWIN")},
-        {"Flora", new BossInfo(-815f, 1426f, "BOSS:VINE")},
-        {"Crow", new BossInfo(-1229f, 1638f, "BOSS:SCARECROW")},
-        {"Shii", new BossInfo(-123f, 2420f, "BOSS:SHII")},
-        {"Friends :)", new BossInfo(48, 1915f, "BOSS:SPIDY")},
-        {"Nabuu", new BossInfo(-272f, 1901f, "BOSS:BAMBY")},
-        {"Lombre", new BossInfo(-251f, 1634f, "BOSS:DEVOURER")},
-        {"AnRa", new BossInfo(-3215f, 482f, "BOSS:PROJEKT")}, // TODO: this will need extra stuff to make work
-        {"Debby", new BossInfo(-1647f, 440f, "BOSS:RAMBO")}, // TODO: this will need extra stuff to make work
-        {"Sawlong", new BossInfo(-1397f, 593f, "BOSS:SAW_LONGUE")},
-        {"Vlad", new BossInfo(-916f, 464f, "BOSS:WASHING_MACHINE")},
+        { "Ati", new BossInfo(-1441f, 1703f, "BOSS:SASUKE") },
+        { "Egis", new BossInfo(-1680f, 1539f, "BOSS:CRABASH") },
+        { "Acat", new BossInfo(-2046f, 1868f, "BOSS:BLACKSMITH") },
+        { "Atmos", new BossInfo(-2650f, 1413f, "BOSS:TRAPU") },
+        { "Poltergates", new BossInfo(-2582f, 1576f, "BOSS:DOOR") },
+        { "Calderon", new BossInfo(-3199f, 1752f, "BOSS:ZANGY") },
+        { "Ancille & Targa", new BossInfo(-3643f, 1847f, "BOSS:TWIN_CRABASH") },
+        { "Sol & Vin", new BossInfo(-2541f, 2309f, "BOSS:TWIN") },
+        { "Flora", new BossInfo(-815f, 1426f, "BOSS:VINE") },
+        { "Crow", new BossInfo(-1229f, 1638f, "BOSS:SCARECROW") },
+        { "Shii", new BossInfo(-123f, 2420f, "BOSS:SHII") },
+        { "Friends :)", new BossInfo(48, 1915f, "BOSS:SPIDY") },
+        { "Nabuu", new BossInfo(-272f, 1901f, "BOSS:BAMBY") },
+        { "Lombre", new BossInfo(-251f, 1634f, "BOSS:DEVOURER") },
+        { "AnRa", new BossInfo(-3215f, 482f, "BOSS:PROJEKT") }, // TODO: this will need extra stuff to make work
+        { "Debby", new BossInfo(-1647f, 440f, "BOSS:RAMBO") }, // TODO: this will need extra stuff to make work
+        { "Sawlong", new BossInfo(-1397f, 593f, "BOSS:SAW_LONGUE") },
+        { "Vlad", new BossInfo(-916f, 464f, "BOSS:WASHING_MACHINE") },
     };
 
     private readonly string[] Boss_rush_order = [
@@ -121,7 +120,6 @@ public unsafe class MioBossRefightMod : Mod
     private bool hasSlingshot = false;
     private bool hasFlowingSteps = false;
 
-
     public override void Initialize()
     {
         Hooks();
@@ -169,7 +167,6 @@ public unsafe class MioBossRefightMod : Mod
         hasSlingshot = HasFlag(game, "UNLOCK:ORB_SHOOT");
         hasFlowingSteps = HasFlag(game, "UNLOCK:SPIDER_GOO");
     }
-
 
     private void Update_cam_prefix(Game* game)
     {
@@ -552,7 +549,6 @@ public unsafe class MioBossRefightMod : Mod
                 }
                 ImGui__Separator();
 
-
                 if (Button("Return to Nexus", 120f)) Nexus_teleport = true;
 
                 if (Button("Close", 120f)) open = false;
@@ -716,7 +712,7 @@ public unsafe class MioBossRefightMod : Mod
         if (entry is not null && entry->flags.HasFlag(Save_entry.Flags.Acquired))
         {
             return entry->count;
-        } 
+        }
         return -1;
     }
 
@@ -806,7 +802,8 @@ public unsafe class MioBossRefightMod : Mod
 }
 
 internal record BossInfo(float x, float y, string flag);
-internal unsafe struct AbilityData{
+internal unsafe struct AbilityData
+{
     public string label;
     public fixed bool has[1];
 
