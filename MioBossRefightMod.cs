@@ -188,7 +188,6 @@ public unsafe class MioBossRefightMod : Mod
             bool hasVoice = Globals.game.mio.has(&halyn);
             if (hasVoice && Boss_refight_request == "AnRa")
             {
-                bool cutscene_disabled_recursive = _this->cutscene_root->flags.HasFlag(Node2.Flags.Disabled_recursive);
                 MioGame.GlobalFunctions.game.common.enable_node(_this->cutscene_root);
                 MioGame.GlobalFunctions.game.common.enable_node(_this->hands_root);
                 MioGame.GlobalFunctions.game.common.enable_node(_this->halyn_rig);
@@ -343,79 +342,86 @@ public unsafe class MioBossRefightMod : Mod
             }
         }
 
-        if (updateAttackUpgrades)
+        try
         {
-            updateAttackUpgrades = false;
-            SetFlagTypeCount(__this, "ATTACK_POWER", attackUpgrades, 5);
-        }
-
-        if (updateExtraCoatings)
-        {
-            updateExtraCoatings = false;
-            SetFlagCount(__this, "RESOURCE:EXTRA_SHIELDS", extraCoatings);
-        }
-
-        if (updateTrinketSlots)
-        {
-            updateTrinketSlots = false;
-            SetFlagTypeCount(__this, "TRINKET_SLOT_UPGRADE", trinketSlots, 7);
-        }
-
-        if (updateUnlock != "")
-        {
-            bool hasUnlock = false;
-            switch (updateUnlock)
+            if (updateAttackUpgrades)
             {
-                case "SLASH":
-                    {
-                        hasUnlock = hasSlash;
-                        break;
-                    }
-                case "HOOK":
-                    {
-                        hasUnlock = hasHairpin;
-                        break;
-                    }
-                case "HIT_RECHARGE":
-                    {
-                        hasUnlock = hasHarvester;
-                        break;
-                    }
-                case "BLOCK":
-                    {
-                        hasUnlock = hasDodge;
-                        break;
-                    }
-                case "GLIDE":
-                    {
-                        hasUnlock = hasGlide;
-                        break;
-                    }
-                case "SPIDER":
-                    {
-                        hasUnlock = hasStriders;
-                        break;
-                    }
-                case "ORB_SHOOT":
-                    {
-                        hasUnlock = hasSlingshot;
-                        break;
-                    }
-                case "SPIDER_GOO":
-                    {
-                        hasUnlock = hasFlowingSteps;
-                        break;
-                    }
+                updateAttackUpgrades = false;
+                SetFlagTypeCount(__this, "ATTACK_POWER", attackUpgrades, 5);
             }
-            if (hasUnlock)
+
+            if (updateExtraCoatings)
             {
-                GiveFlag(__this, $"UNLOCK:{updateUnlock}");
+                updateExtraCoatings = false;
+                SetFlagCount(__this, "RESOURCE:EXTRA_SHIELDS", extraCoatings);
             }
-            else
+
+            if (updateTrinketSlots)
             {
-                RemoveFlag(__this, $"UNLOCK:{updateUnlock}");
+                updateTrinketSlots = false;
+                SetFlagTypeCount(__this, "TRINKET_SLOT_UPGRADE", trinketSlots, 7);
             }
-            updateUnlock = "";
+
+            if (updateUnlock != "")
+            {
+                bool hasUnlock = false;
+                switch (updateUnlock)
+                {
+                    case "SLASH":
+                        {
+                            hasUnlock = hasSlash;
+                            break;
+                        }
+                    case "HOOK":
+                        {
+                            hasUnlock = hasHairpin;
+                            break;
+                        }
+                    case "HIT_RECHARGE":
+                        {
+                            hasUnlock = hasHarvester;
+                            break;
+                        }
+                    case "BLOCK":
+                        {
+                            hasUnlock = hasDodge;
+                            break;
+                        }
+                    case "GLIDE":
+                        {
+                            hasUnlock = hasGlide;
+                            break;
+                        }
+                    case "SPIDER":
+                        {
+                            hasUnlock = hasStriders;
+                            break;
+                        }
+                    case "ORB_SHOOT":
+                        {
+                            hasUnlock = hasSlingshot;
+                            break;
+                        }
+                    case "SPIDER_GOO":
+                        {
+                            hasUnlock = hasFlowingSteps;
+                            break;
+                        }
+                }
+                if (hasUnlock)
+                {
+                    GiveFlag(__this, $"UNLOCK:{updateUnlock}");
+                }
+                else
+                {
+                    RemoveFlag(__this, $"UNLOCK:{updateUnlock}");
+                }
+                updateUnlock = "";
+            }
+        }
+        catch (Exception err)
+        {
+            LogMessage($"Error editing save: {err.Message}");
         }
     }
 
@@ -889,8 +895,8 @@ public unsafe class MioBossRefightMod : Mod
     private bool Slider(string label, int* val, int min, int max)
     {
         Text($"{label}:");
-        const string empty = "";
-        fixed (byte* l = Utf8(empty))
+        string id = $"##{label}"; // ImGui labels need to be unique because they're used as ids, but I don't want them appearing. ## in a label hides everything after it, but still uess them for the label
+        fixed (byte* l = Utf8(id))
             return ImGui__SliderInt((sbyte*)l, val, min, max, default, ImGuiSliderFlags_NoInput | ImGuiSliderFlags_ClampOnInput | ImGuiSliderFlags_ClampZeroRange);
     }
 
