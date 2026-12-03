@@ -21,9 +21,9 @@ public unsafe class MioBossRefightMod : Mod
     private const int ImGuiSliderFlags_ClampOnInput = 1 << 9;
     private const int ImGuiSliderFlags_ClampZeroRange = 1 << 10;
 
-    private readonly Dictionary<string, BossInfo> Boss_Locations = new Dictionary<string, BossInfo>
+    private readonly Dictionary<string, BossInfo> Boss_Locations = new()
     {
-        { "Ati", new BossInfo(-1441f, 1703f, "BOSS:SASUKE") },
+        { "Ati", new BossInfo(-1441f, 1703f, "BOSS:SASUKE") }, // TODO: Need to figure out how to yoink Mio out of the cutscene afterwards
         { "Egis", new BossInfo(-1680f, 1539f, "BOSS:CRABASH") },
         { "Acat", new BossInfo(-2046f, 1868f, "BOSS:BLACKSMITH") },
         { "Atmos", new BossInfo(-2650f, 1413f, "BOSS:TRAPU") },
@@ -33,11 +33,11 @@ public unsafe class MioBossRefightMod : Mod
         { "Sol & Vin", new BossInfo(-2541f, 2309f, "BOSS:TWIN") },
         { "Flora", new BossInfo(-815f, 1426f, "BOSS:VINE") },
         { "Crow", new BossInfo(-1229f, 1638f, "BOSS:SCARECROW") },
-        { "Shii", new BossInfo(-123f, 2420f, "BOSS:SHII") },
+        { "Shii", new BossInfo(-123f, 2420f, "BOSS:SHII") }, // TODO: Need to figure out how to yoink Mio out of the cutscene afterwards
         { "Friends :)", new BossInfo(48, 1915f, "BOSS:SPIDY") },
         { "Nabuu", new BossInfo(-272f, 1901f, "BOSS:BAMBY") },
         { "Lombre", new BossInfo(-251f, 1634f, "BOSS:DEVOURER") },
-        { "AnRa", new BossInfo(-3215f, 482f, "BOSS:PROJEKT") }, // TODO: this will need extra stuff to make work
+        { "AnRa", new BossInfo(-3215f, 482f, "BOSS:PROJEKT") },
         { "Debby", new BossInfo(-1647f, 440f, "BOSS:RAMBO") }, // TODO: this will need extra stuff to make work
         { "Sawlong", new BossInfo(-1397f, 593f, "BOSS:SAW_LONGUE") },
         { "Vlad", new BossInfo(-916f, 464f, "BOSS:WASHING_MACHINE") },
@@ -59,7 +59,7 @@ public unsafe class MioBossRefightMod : Mod
         // "Debby",
         "Friends :)",
         "Ancille & Targa",
-        // "AnRa",
+        "AnRa",
         "Vlad",
         "Sol & Vin",
         // "Ati",
@@ -75,7 +75,7 @@ public unsafe class MioBossRefightMod : Mod
     private string Boss_refight_request = "";
     private int Boss_refight_step = -1;
     private bool Nexus_teleport = false;
-    private Vec_float_3 boss_camera_pos = new Vec_float_3();
+    private Vec_float_3 boss_camera_pos = new();
 
     // boss rush state
 
@@ -121,6 +121,8 @@ public unsafe class MioBossRefightMod : Mod
     private bool hasSlingshot = false;
     private bool hasFlowingSteps = false;
 
+    private Halyn_second_encounter* halynEncounter;
+
     public override void Initialize()
     {
         Hooks();
@@ -135,6 +137,8 @@ public unsafe class MioBossRefightMod : Mod
         On.MioGame.On_Game.fixed_update.Prefix += Fixed_update_Prefix;
         On.MioGame.On_Game.update_camera.Prefix += Update_cam_prefix;
         On.MioGame.On_Game.load_save.Suffix += Load_save_suffix;
+        On.MioGame.On_Halyn_second_encounter.activate.Suffix += Halyn_second_activate_suffix;
+        On.MioGame.On_Halyn_second_encounter.deactivate.Suffix += Halyn_second_deactivate_prefix;
         LogMessage("Connected hooks");
     }
 
@@ -152,11 +156,8 @@ public unsafe class MioBossRefightMod : Mod
 
     private void Load_save_suffix(MioGame.Game* game)
     {
-        LogMessage("Load save prefix");
         attackUpgrades = GetFlagTypeCount(game, "ATTACK_POWER", 5);
-        LogMessage($"{attackUpgrades} attack upgrades");
         extraCoatings = GetFlagCount(game, "RESOURCE:EXTRA_SHIELDS");
-        LogMessage($"{extraCoatings} eaxtra coatings");
         trinketSlots = GetFlagTypeCount(game, "TRINKET_SLOT_UPGRADE", 7);
 
         hasSlash = HasFlag(game, "UNLOCK:SLASH");
@@ -175,6 +176,36 @@ public unsafe class MioBossRefightMod : Mod
         {
             game->game_cam.position = boss_camera_pos;
         }
+    }
+
+    private void Halyn_second_activate_suffix(Halyn_second_encounter* _this, Node2* n)
+    {
+        halynEncounter = _this;
+        try
+        {
+
+            MioGame.String halyn = Util.StringToMioString("VOICE:HALYN");
+            bool hasVoice = Globals.game.mio.has(&halyn);
+            if (hasVoice && Boss_refight_request == "AnRa")
+            {
+                bool cutscene_disabled_recursive = _this->cutscene_root->flags.HasFlag(Node2.Flags.Disabled_recursive);
+                MioGame.GlobalFunctions.game.common.enable_node(_this->cutscene_root);
+                MioGame.GlobalFunctions.game.common.enable_node(_this->hands_root);
+                MioGame.GlobalFunctions.game.common.enable_node(_this->halyn_rig);
+
+                _this->rt.state._value = Halyn_second_encounter.State.Arrival;
+                _this->rt.state.Base.set_changed();
+            }
+        }
+        catch (Exception err)
+        {
+            LogMessage($"Error in Halyn_second_activate_suffix: {err.Message}");
+        }
+    }
+
+    private void Halyn_second_deactivate_prefix(Halyn_second_encounter* _this, Node2* n)
+    {
+        halynEncounter = null;
     }
 
     private void Gui_render_Prefix()
@@ -245,6 +276,28 @@ public unsafe class MioBossRefightMod : Mod
     {
         PollToggle();
         Handle_boss_refight(__this);
+
+        try
+        {
+            if (halynEncounter is not null)
+            {
+                if (__this->mio.loco.narrative.force_walk._value && halynEncounter->rt.state._value == Halyn_second_encounter.State.Outro)
+                {
+                    __this->mio.loco.narrative.force_walk._value = false;
+                    __this->mio.loco.narrative.force_walk.Base.set_changed();
+                }
+
+                if (halynEncounter->rt.state._value == Halyn_second_encounter.State.Communion)
+                {
+                    halynEncounter->skip_cutscene();
+                }
+            }
+        }
+        catch (Exception err)
+        {
+            LogMessage($"Error while messing with halyn cutscene: {err.Message}");
+        }
+
         if (Nexus_teleport)
         {
             Vec_float_3 new_cam_pos = New_camera_pos(__this->game_cam.position, __this->mio.loco.initial_position, -1388.715332f, 1551.128906f);
@@ -259,7 +312,13 @@ public unsafe class MioBossRefightMod : Mod
             Start_next_boss_rush_boss();
         }
 
-        if (!__this->mio_in_boss_fight && mio_in_boss_fight)
+        if (Started_boss_rush && __this->mio.life.dead._value)
+        {
+            Started_boss_rush = false;
+            Current_boss_index = -1;
+        }
+
+        if (Started_boss_rush && !__this->mio_in_boss_fight && mio_in_boss_fight)
         {
             died_recently = true;
             died_recently_counter = 0;
@@ -611,8 +670,41 @@ public unsafe class MioBossRefightMod : Mod
 
     private void Handle_boss_refight(MioGame.Game* game)
     {
+        if (Boss_refight_step != -1 && Boss_refight_request != "")
+        {
+
+            if (Boss_Locations.ContainsKey(Boss_refight_request))
+            {
+                switch (Boss_refight_request)
+                {
+                    // case "AnRa":
+                    //     break;
+                    default:
+                        Handle_boss_refight_general(game);
+                        break;
+                }
+                Boss_refight_step++;
+            }
+            else
+            {
+                LogMessage($"Failed to find boss '{Boss_refight_request}'");
+                Boss_refight_step = -1;
+                Boss_refight_request = "";
+            }
+
+            if (Boss_refight_step > 20)
+            {
+                LogMessage($"Got stuck trying to refight '{Boss_refight_request}'");
+                Nexus_teleport = true;
+                Boss_refight_step = -1;
+                Boss_refight_request = "";
+            }
+        }
+    }
+
+    private void Handle_boss_refight_general(MioGame.Game* game)
+    {
         Mio mio = game->mio;
-        // game->mio_in_boss_fight;
         if (Boss_refight_step != -1 && Boss_refight_request != "")
         {
             BossInfo? boss = Boss_Locations.GetValueOrDefault(Boss_refight_request);
@@ -632,7 +724,6 @@ public unsafe class MioBossRefightMod : Mod
                     {
                         mio.move_to(new Vec_float_3());
                     }
-                    Boss_refight_step++;
                 }
                 else if (Boss_refight_step == 1)
                 {
@@ -644,18 +735,12 @@ public unsafe class MioBossRefightMod : Mod
                         game->save.plotpoints.mel.quest = Plotpoints.Mel.Quest.Captured;
                         game->save.plotpoints.mel.rambo_awoken = false;
                     }
-                    if (Boss_refight_request == "AnRa")
-                    {
-                        // For AnRa we should just need to remove Halyn's Voice
-                        RemoveFlag(game, "VOICE:HALYN");
-                    }
                     if (Boss_refight_request == "Ati" || Boss_refight_request == "Shii")
                     {
                         // Since we could potentially have removed Halyn's voice for the AnRa fight, we should give it back again to fight Ati or Shii
                         var s = Util.StringToMioString("VOICE:HALYN");
                         game->save.acquire(&s);
                     }
-                    Boss_refight_step++;
                 }
                 else if (Boss_refight_step == 2)
                 {
@@ -665,26 +750,30 @@ public unsafe class MioBossRefightMod : Mod
                         game->save.plotpoints.mel.quest = Plotpoints.Mel.Quest.Captured;
                         game->save.plotpoints.mel.rambo_awoken = false;
                     }
-                    if (Boss_refight_request == "AnRa")
-                    {
-                        RemoveFlag(game, "VOICE:HALYN");
-                    }
                     if (Boss_refight_request == "Debby" || Boss_refight_request == "AnRa")
                     {
                         // for Debby and Anra the previous teleport was in the top of the ship, and teleporting from the top to the bottom causes an extra teleport due to the wheel
                         // so we need to teleport somewhere in the bottom before the actual teleport to the boss arena
                         mio.move_to(new Vec_float_3());
                     }
-                    Boss_refight_step++;
                 }
 
                 else if (Boss_refight_step == 3)
                 {
                     mio.move_to(new Vec_float_3() { Base = new _vec_storage_float_3() { x = boss.x, y = boss.y, z = 0.0f } });
+                    LogMessage("Moving Mio to Boss arena");
                     if (heal_start_option?.Value is true)
                     {
                         // trying to heal Mio before the fight, but this doesn't seem to work
                         mio.life.health_points = mio.life.max_health_points;
+                    }
+
+                }
+                else if (Boss_refight_step == 4)
+                {
+                    if (Boss_refight_request == "AnRa")
+                    {
+                        RemoveFlag(game, "VOICE:HALYN");
                     }
 
                     Boss_refight_step = -1;

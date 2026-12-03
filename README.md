@@ -7,10 +7,8 @@ Also adds a boss-rush.
 Press the Insert key (you can change this in the mod settings) to open up the menu to refight bosses.
 
 This mod is currently a work in progress and not all bosses work yet.
-At the moment AnRa and Debby can't be re-fought, and the final bosses aren't included in boss rush.
+At the moment Debby can't be re-fought, and the final bosses aren't included in boss rush.
 
-AnRa sort of works, as long as you haven't been to the Lab while having Halyn's voice since loading your save.
-This basically means that you can re-fight AnRa, you just have to quit out if you ever defeat her.
 
 ## Boss Rush
 
